@@ -14,16 +14,78 @@ import streamlit as st
 
 @st.cache_data
 def _category_catalog():
-    """Common categories and their default class life & convention."""
-    return pd.DataFrame([
-        # name,                           life_years, convention, notes
-        ("Residential Building (Structure)", 27.5, "mid-month", "Residential rental real property (MACRS SL)."),
-        ("Roof (Structural Component)",      27.5, "mid-month", "Treated like the building (structural)."),
-        ("Appliance / Equipment",             5.0, "half-year", "Typical 5-year personal property (MACRS)."),
-        ("Flooring / Carpet",                 5.0, "half-year", "Often treated as 5-year personal property."),
-        ("Land Improvement (fence, driveway, retaining wall, landscaping)", 15.0, "half-year", "15-year property (non-structural improvements to land)."),
-        ("Other (custom)",                    7.0, "half-year", "Choose your own class life & convention."),
-    ], columns=["Category", "Class Life (yrs)", "Convention", "Notes"])
+    """
+    Broad, tax-aligned categories for residential rentals.
+    Notes:
+      • Building-wide HVAC (furnace/condenser/ducts) is structural (27.5 yrs).
+      • Window/portable A/C is 5-year personal property.
+      • Decks attached/structural to the dwelling are generally 27.5; freestanding/site decks are often 15-year land improvements.
+    """
+    rows = [
+        # Category, Class Life (yrs), Convention, Notes, Examples
+        ("Structural (Building/Structure)",
+         27.5, "mid-month",
+         "Residential rental real property (MACRS SL). Integral, permanent building components.",
+         "Roof, siding, windows/exterior doors, foundation, load-bearing walls, plumbing/wiring, building-wide HVAC (furnace, condenser, ductwork)"),
+
+        ("Interior Structural Components",
+         27.5, "mid-month",
+         "Permanent interior elements treated as part of the building.",
+         "Drywall/plaster, permanently attached hardwood/tile, interior doors/trim, built-in cabinetry/vanities, stairways"),
+
+        ("Land Improvements",
+         15.0, "half-year",
+         "Improvements to the site, not part of the building structure.",
+         "Driveway/parking pad, fences, retaining walls, patios/walkways, freestanding/yard decks, exterior lighting, irrigation"),
+
+        ("Site Utilities (Exterior)",
+         15.0, "half-year",
+         "Utility infrastructure on the property grounds (outside the building envelope).",
+         "Site electrical to outbuildings, exterior water/sewer lines on lot, storm drainage, irrigation controllers"),
+
+        ("Appliances & Equipment",
+         5.0, "half-year",
+         "Movable personal property; not integral to the building.",
+         "Refrigerator, range/oven, microwave, dishwasher (portable or easily removable), washer/dryer, window/portable A/C, dehumidifier"),
+
+        ("Furniture & Fixtures",
+         5.0, "half-year",
+         "Furnishings and non-structural fixtures removable without damage.",
+         "Beds, sofas, tables/chairs, lamps, blinds/shades, freestanding shelves, area rugs"),
+
+        ("Low-Voltage / Security / Telecom",
+         5.0, "half-year",
+         "Specialty electronics not integral to building structure.",
+         "Security/alarm panels & sensors, cameras/NVR, doorbell cams, structured cabling, Wi‑Fi access points, intercoms"),
+
+        ("Dedicated/Unit-Specific Mechanical",
+         5.0, "half-year",
+         "Mechanical/electrical serving a distinct space and not building-wide; facts matter.",
+         "Mini-split for one room, through‑wall A/C (non‑central), dedicated exhaust or make‑up air for a room"),
+
+        ("Power Generation / Specialty Equipment",
+         5.0, "half-year",
+         "Certain equipment may fall in 5–7 year classes; verify facts and predominant use.",
+         "Standby generator, water pumps for wells, dedicated compressors"),
+
+        ("Solar Energy Property",
+         5.0, "half-year",
+         "Renewable energy property (MACRS 5-yr). Separate credits may apply; consult advisor.",
+         "PV panels, inverters, racking (serving the rental)"),
+
+        ("Floor Coverings – Personal Property",
+         5.0, "half-year",
+         "Removable coverings typically treated as personal property.",
+         "Carpet, floating/LVP click‑lock (not glued as structural)"),
+
+        ("Flooring – Structural",
+         27.5, "mid-month",
+         "Permanent flooring treated as part of the building.",
+         "Nailed/glued hardwood, tile set in mortar, glued sheet vinyl integral to subfloor"),
+    ]
+
+    return pd.DataFrame(rows, columns=["Category", "Class Life (yrs)", "Convention", "Notes", "Examples"])
+
 
 def _as_date(s):
     if isinstance(s, (dt.date, dt.datetime)):
@@ -233,16 +295,32 @@ Enter one or more assets placed in service. We’ll compute the **per‑year dep
     building_basis_default = float(st.session_state.get("__building_basis__", 300000.0))
     building_pis_default = st.session_state.get("__building_pis__", dt.date(dt.date.today().year, 8, 1))
 
-    defaults = _category_catalog()
+    # Build human-friendly labels that preview a few examples
+    catalog = _category_catalog()
+    def _example_preview(s: str, n=3):
+        parts = [p.strip() for p in (s or "").split(",")]
+        return ", ".join(parts[:n]) if parts else ""
+
+    catalog["Label"] = catalog.apply(
+        lambda r: f"{r['Category']} — e.g., {_example_preview(r['Examples'])}", axis=1
+        )
+
+    # Maps to resolve between UI label and canonical category
+    label_to_category = dict(zip(catalog["Label"], catalog["Category"]))
+    category_to_label = dict(zip(catalog["Category"], catalog["Label"]))
 
     # Default rows now reflect Tab 1 values for the main building
     default_rows = pd.DataFrame({
-        "Description": ["Main Building", "Driveway Repave", "Fridge"],
-        "Category": ["Residential Building (Structure)", "Land Improvement (fence, driveway, retaining wall, landscaping)", "Appliance / Equipment"],
-        "Cost ($)": [float(building_basis_default), 8000.00, 1200.00],
-        "Placed in Service": [building_pis_default, dt.date(dt.date.today().year, 9, 15), dt.date(dt.date.today().year, 7, 10)],
-        "Custom Life (yrs)": [np.nan, np.nan, np.nan],
-        "Convention (override)": ["" , "" , ""],
+    "Description": ["Main Building", "Driveway Repave", "Fridge"],
+    "Category": [
+        category_to_label["Structural (Building/Structure)"],
+        category_to_label["Land Improvements"],
+        category_to_label["Appliances & Equipment"],
+    ],
+    "Cost ($)": [float(building_basis_default), 8000.00, 1200.00],
+    "Placed in Service": [building_pis_default, dt.date(dt.date.today().year, 9, 15), dt.date(dt.date.today().year, 7, 10)],
+    "Custom Life (yrs)": [np.nan, np.nan, np.nan],
+    "Convention (override)": ["" , "" , ""],
     })
 
     st.markdown("#### Asset Input")
@@ -253,11 +331,17 @@ Enter one or more assets placed in service. We’ll compute the **per‑year dep
         use_container_width=True,
         column_config={
             "Description": st.column_config.TextColumn(required=True),
-            "Category": st.column_config.SelectboxColumn(options=defaults["Category"].tolist()),
+            "Category": st.column_config.SelectboxColumn(
+                options=catalog["Label"].tolist(),
+                help="Pick a broad category. The label previews examples; see the Details panel on the right for full notes."
+            ),
             "Cost ($)": st.column_config.NumberColumn(min_value=0.0, step=100.0, format="%.2f"),
             "Placed in Service": st.column_config.DateColumn(),
             "Custom Life (yrs)": st.column_config.NumberColumn(help="Optional: overrides category class life."),
-            "Convention (override)": st.column_config.SelectboxColumn(options=["", "mid-month", "half-year", "mid-quarter"], help="Optional: overrides category convention."),
+            "Convention (override)": st.column_config.SelectboxColumn(
+                options=["", "mid-month", "half-year", "mid-quarter"],
+                help="Optional: overrides category convention."
+            ),
         }
     )
 
@@ -265,20 +349,21 @@ Enter one or more assets placed in service. We’ll compute the **per‑year dep
     schedules = []
     for _, row in assets.dropna(subset=["Description", "Category"]).iterrows():
         desc = str(row["Description"]).strip()
-        cat = str(row["Category"]).strip()
+        selected_label = str(row["Category"]).strip()
+        base_cat = label_to_category.get(selected_label, selected_label)  # fallback safe
+
         cost = float(row.get("Cost ($)", 0.0) or 0.0)
         if cost <= 0 or not desc:
             continue
 
         pis = _as_date(row["Placed in Service"])
-        # category defaults
-        cat_row = defaults.loc[defaults["Category"] == cat].iloc[0]
+        # category defaults (use base_cat here)
+        cat_row = catalog.loc[catalog["Category"] == base_cat].iloc[0]
         life = float(row["Custom Life (yrs)"]) if pd.notna(row.get("Custom Life (yrs)")) else float(cat_row["Class Life (yrs)"])
 
         conv_override = (row.get("Convention (override)", "") or "").strip()
         conv = conv_override if conv_override else str(cat_row["Convention"])
 
-        # apply global mid-quarter only to personal property unless user explicitly overrides
         use_mq_asset = (conv == "mid-quarter") or (use_mq_global and conv == "half-year")
 
         sch = build_sl_schedule(
