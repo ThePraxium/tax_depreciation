@@ -66,133 +66,277 @@ class AppState {
 class AssetsTableManager extends TableManager {
     constructor() {
         super('assets-table', {
-            onChange: (data) => appState.set('tab3.assets', data)
+            onChange: (data) => {
+                appState.set('tab3.assets', data);
+                this.updateSelectionControls();
+            }
         });
         
         this.categories = getCategoryCatalog();
         this.categoryLabels = getCategoryLabels();
+        this.selectedRows = new Set();
         
-        // Set up add asset button
-        const addBtn = document.getElementById('add-asset');
-        if (addBtn) {
-            addBtn.addEventListener('click', () => this.addEmptyRow());
+        this.setupEventListeners();
+        this.populateFormCategories();
+    }
+
+    setupEventListeners() {
+        // Form-based asset addition
+        const addFormBtn = document.getElementById('add-asset-form');
+        if (addFormBtn) {
+            addFormBtn.addEventListener('click', () => this.addAssetFromForm());
         }
 
-        // Set up clear assets button
-        const clearBtn = document.getElementById('clear-assets');
-        if (clearBtn) {
-            clearBtn.addEventListener('click', () => this.clearAll());
+        // Clear form
+        const clearFormBtn = document.getElementById('clear-form');
+        if (clearFormBtn) {
+            clearFormBtn.addEventListener('click', () => this.clearForm());
+        }
+
+        // Selection controls
+        const selectAllBtn = document.getElementById('select-all');
+        if (selectAllBtn) {
+            selectAllBtn.addEventListener('click', () => this.selectAll());
+        }
+
+        const clearSelectionBtn = document.getElementById('clear-selection');
+        if (clearSelectionBtn) {
+            clearSelectionBtn.addEventListener('click', () => this.clearSelection());
+        }
+
+        const deleteSelectedBtn = document.getElementById('delete-selected');
+        if (deleteSelectedBtn) {
+            deleteSelectedBtn.addEventListener('click', () => this.deleteSelected());
+        }
+
+        const updateScheduleBtn = document.getElementById('update-schedule');
+        if (updateScheduleBtn) {
+            updateScheduleBtn.addEventListener('click', () => this.updateSchedule());
+        }
+
+        // Select all checkbox in header
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', (e) => {
+                if (e.target.checked) {
+                    this.selectAll();
+                } else {
+                    this.clearSelection();
+                }
+            });
+        }
+
+        // Set default date for new asset form
+        const newPisField = document.getElementById('new-pis');
+        if (newPisField && !newPisField.value) {
+            newPisField.value = formatDateForInput(new Date());
         }
     }
 
-    addEmptyRow() {
+    populateFormCategories() {
+        const categorySelect = document.getElementById('new-category');
+        if (!categorySelect) return;
+
+        categorySelect.innerHTML = '<option value="">Select category...</option>';
+        this.categoryLabels.forEach(cat => {
+            const option = document.createElement('option');
+            option.value = cat.category;
+            option.textContent = cat.label;
+            categorySelect.appendChild(option);
+        });
+    }
+
+    addAssetFromForm() {
+        const description = document.getElementById('new-description')?.value.trim();
+        const category = document.getElementById('new-category')?.value;
+        const cost = document.getElementById('new-cost')?.value;
+        const placedInService = document.getElementById('new-pis')?.value;
+        const customLife = document.getElementById('new-life')?.value;
+        const conventionOverride = document.getElementById('new-convention')?.value;
+
+        // Validate required fields
+        const errors = [];
+        if (!description) errors.push('Description is required');
+        if (!category) errors.push('Category is required');
+        if (!cost || parseFloat(cost) <= 0) errors.push('Cost must be greater than 0');
+        if (!placedInService) errors.push('Placed in Service date is required');
+
+        if (errors.length > 0) {
+            NotificationManager.show(errors.join('; '), 'error');
+            return;
+        }
+
         const newAsset = {
-            description: '',
-            category: '',
-            cost: '',
-            placedInService: formatDateForInput(new Date()),
-            customLife: '',
-            conventionOverride: ''
+            description,
+            category,
+            cost: parseFloat(cost),
+            placedInService,
+            customLife: customLife ? parseFloat(customLife) : '',
+            conventionOverride: conventionOverride || ''
         };
+
         this.addRow(newAsset);
+        this.clearForm();
+        NotificationManager.show('Asset added successfully', 'success');
     }
 
-    clearAll() {
-        if (confirm('Are you sure you want to clear all assets?')) {
-            this.setData([]);
+    clearForm() {
+        document.getElementById('new-description').value = '';
+        document.getElementById('new-category').value = '';
+        document.getElementById('new-cost').value = '';
+        document.getElementById('new-pis').value = formatDateForInput(new Date());
+        document.getElementById('new-life').value = '';
+        document.getElementById('new-convention').value = '';
+    }
+
+    selectAll() {
+        this.selectedRows.clear();
+        for (let i = 0; i < this.data.length; i++) {
+            this.selectedRows.add(i);
         }
+        this.updateCheckboxes();
+        this.updateSelectionControls();
+    }
+
+    clearSelection() {
+        this.selectedRows.clear();
+        this.updateCheckboxes();
+        this.updateSelectionControls();
+    }
+
+    deleteSelected() {
+        if (this.selectedRows.size === 0) {
+            NotificationManager.show('No assets selected', 'warning');
+            return;
+        }
+
+        const count = this.selectedRows.size;
+        if (!confirm(`Are you sure you want to delete ${count} selected asset(s)?`)) {
+            return;
+        }
+
+        // Sort indices in descending order to avoid index shifting
+        const sortedIndices = Array.from(this.selectedRows).sort((a, b) => b - a);
+        
+        for (const index of sortedIndices) {
+            this.data.splice(index, 1);
+        }
+
+        this.selectedRows.clear();
+        this.render();
+        this.onChange(this.data);
+        NotificationManager.show(`${count} asset(s) deleted`, 'success');
+    }
+
+    updateSchedule() {
+        // Trigger manual recalculation
+        this.onChange(this.data);
+        NotificationManager.show('Schedule updated', 'success');
+    }
+
+    updateSelectionControls() {
+        const count = this.selectedRows.size;
+        const countElement = document.getElementById('selected-count');
+        const deleteBtn = document.getElementById('delete-selected');
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+
+        if (count > 0) {
+            countElement.textContent = `${count} selected`;
+            countElement.style.display = 'inline-block';
+            deleteBtn.disabled = false;
+        } else {
+            countElement.style.display = 'none';
+            deleteBtn.disabled = true;
+        }
+
+        // Update select all checkbox
+        if (selectAllCheckbox) {
+            selectAllCheckbox.indeterminate = count > 0 && count < this.data.length;
+            selectAllCheckbox.checked = count === this.data.length && count > 0;
+        }
+    }
+
+    updateCheckboxes() {
+        const checkboxes = this.tbody.querySelectorAll('.row-checkbox:not(#select-all-checkbox)');
+        checkboxes.forEach((checkbox, index) => {
+            checkbox.checked = this.selectedRows.has(index);
+        });
+    }
+
+    toggleRowSelection(index) {
+        if (this.selectedRows.has(index)) {
+            this.selectedRows.delete(index);
+        } else {
+            this.selectedRows.add(index);
+        }
+        this.updateSelectionControls();
     }
 
     createRow(rowData, index) {
         const tr = document.createElement('tr');
         
-        // Description
-        const descCell = document.createElement('td');
-        const descInput = document.createElement('input');
-        descInput.type = 'text';
-        descInput.value = rowData.description || '';
-        descInput.addEventListener('input', (e) => {
-            this.updateRow(index, { description: e.target.value });
+        // Selection checkbox
+        const selectCell = document.createElement('td');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'row-checkbox';
+        checkbox.checked = this.selectedRows.has(index);
+        checkbox.addEventListener('change', () => {
+            this.toggleRowSelection(index);
         });
-        descCell.appendChild(descInput);
+        selectCell.appendChild(checkbox);
+        tr.appendChild(selectCell);
+
+        // Description (display only - editable via form)
+        const descCell = document.createElement('td');
+        descCell.textContent = rowData.description || '';
+        descCell.title = rowData.description || '';
         tr.appendChild(descCell);
 
-        // Category
+        // Category (display only)
         const catCell = document.createElement('td');
-        const catSelect = document.createElement('select');
-        catSelect.innerHTML = '<option value="">Select category...</option>';
-        this.categoryLabels.forEach(cat => {
-            const option = document.createElement('option');
-            option.value = cat.category;
-            option.textContent = cat.label;
-            option.selected = cat.category === rowData.category;
-            catSelect.appendChild(option);
-        });
-        catSelect.addEventListener('change', (e) => {
-            this.updateRow(index, { category: e.target.value });
-        });
-        catCell.appendChild(catSelect);
+        const categoryInfo = this.categoryLabels.find(cat => cat.category === rowData.category);
+        catCell.textContent = categoryInfo ? categoryInfo.category : (rowData.category || '');
+        catCell.title = categoryInfo ? categoryInfo.label : (rowData.category || '');
         tr.appendChild(catCell);
 
-        // Cost
+        // Cost (display only)
         const costCell = document.createElement('td');
-        const costInput = document.createElement('input');
-        costInput.type = 'number';
-        costInput.min = '0';
-        costInput.step = '0.01';
-        costInput.value = rowData.cost || '';
-        costInput.addEventListener('input', (e) => {
-            this.updateRow(index, { cost: e.target.value });
-        });
-        costCell.appendChild(costInput);
+        const cost = parseFloat(rowData.cost);
+        costCell.textContent = !isNaN(cost) ? formatCurrency(cost) : '';
         tr.appendChild(costCell);
 
-        // Placed in Service
+        // Placed in Service (display only)
         const pisCell = document.createElement('td');
-        const pisInput = document.createElement('input');
-        pisInput.type = 'date';
-        pisInput.value = rowData.placedInService || '';
-        pisInput.addEventListener('input', (e) => {
-            this.updateRow(index, { placedInService: e.target.value });
-        });
-        pisCell.appendChild(pisInput);
+        if (rowData.placedInService) {
+            const date = new Date(rowData.placedInService);
+            pisCell.textContent = date.toLocaleDateString();
+        }
         tr.appendChild(pisCell);
 
-        // Custom Life
+        // Custom Life (display only)
         const lifeCell = document.createElement('td');
-        const lifeInput = document.createElement('input');
-        lifeInput.type = 'number';
-        lifeInput.min = '0';
-        lifeInput.step = '0.1';
-        lifeInput.value = rowData.customLife || '';
-        lifeInput.placeholder = 'Optional';
-        lifeInput.addEventListener('input', (e) => {
-            this.updateRow(index, { customLife: e.target.value });
-        });
-        lifeCell.appendChild(lifeInput);
+        const life = parseFloat(rowData.customLife);
+        lifeCell.textContent = !isNaN(life) ? life.toString() : '';
         tr.appendChild(lifeCell);
 
-        // Convention Override
+        // Convention Override (display only)
         const convCell = document.createElement('td');
-        const convSelect = document.createElement('select');
-        const conventions = ['', 'mid-month', 'half-year', 'mid-quarter'];
-        conventions.forEach(conv => {
-            const option = document.createElement('option');
-            option.value = conv;
-            option.textContent = conv || 'Default';
-            option.selected = conv === rowData.conventionOverride;
-            convSelect.appendChild(option);
-        });
-        convSelect.addEventListener('change', (e) => {
-            this.updateRow(index, { conventionOverride: e.target.value });
-        });
-        convCell.appendChild(convSelect);
+        convCell.textContent = rowData.conventionOverride || 'Default';
         tr.appendChild(convCell);
 
-        // Actions
-        tr.appendChild(this.createActionButtons(index));
-
         return tr;
+    }
+
+    setData(data) {
+        super.setData(data);
+        this.selectedRows.clear();
+        this.updateSelectionControls();
+    }
+
+    render() {
+        super.render();
+        this.updateSelectionControls();
     }
 }
 

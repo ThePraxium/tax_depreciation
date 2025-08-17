@@ -181,22 +181,70 @@
                     <h3>Asset Input</h3>
                     <p class="caption">Enter at least one complete asset with: <strong>Description</strong>, <strong>Category</strong>, <strong>Cost ($) > 0</strong>, and <strong>Placed in Service</strong> date.</p>
                     
-                    <div class="assets-controls">
-                        <button id="add-asset" class="btn btn-primary">Add Asset</button>
-                        <button id="clear-assets" class="btn btn-secondary">Clear All</button>
+                    <!-- Asset Entry Form -->
+                    <div class="asset-form">
+                        <h4>Add New Asset</h4>
+                        <div class="asset-form-grid">
+                            <div class="input-group">
+                                <label for="new-description">Description (required)</label>
+                                <input type="text" id="new-description" placeholder="e.g., Kitchen Appliances">
+                            </div>
+                            <div class="input-group">
+                                <label for="new-category">Category (required)</label>
+                                <select id="new-category">
+                                    <option value="">Select category...</option>
+                                    <!-- Populated by JavaScript -->
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label for="new-cost">Cost ($) (required)</label>
+                                <input type="number" id="new-cost" min="0" step="0.01" placeholder="0.00">
+                            </div>
+                            <div class="input-group">
+                                <label for="new-pis">Placed in Service (required)</label>
+                                <input type="date" id="new-pis">
+                            </div>
+                            <div class="input-group">
+                                <label for="new-life">Custom Life (yrs)</label>
+                                <input type="number" id="new-life" min="0" step="0.1" placeholder="Optional">
+                            </div>
+                            <div class="input-group">
+                                <label for="new-convention">Convention (override)</label>
+                                <select id="new-convention">
+                                    <option value="">Default</option>
+                                    <option value="mid-month">Mid-month</option>
+                                    <option value="half-year">Half-year</option>
+                                    <option value="mid-quarter">Mid-quarter</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="asset-form-actions">
+                            <button id="add-asset-form" class="btn btn-primary">Add Asset</button>
+                            <button id="clear-form" class="btn btn-secondary">Clear Form</button>
+                        </div>
                     </div>
 
+                    <!-- Asset Management Controls -->
+                    <div class="assets-controls">
+                        <button id="update-schedule" class="btn btn-primary">Update Schedule</button>
+                        <button id="delete-selected" class="btn btn-danger" disabled>Delete Selected</button>
+                        <button id="select-all" class="btn btn-secondary">Select All</button>
+                        <button id="clear-selection" class="btn btn-secondary">Clear Selection</button>
+                        <span id="selected-count" class="selected-count" style="display: none;">0 selected</span>
+                    </div>
+
+                    <!-- Assets Table -->
                     <div class="table-container">
                         <table id="assets-table" class="assets-table">
                             <thead>
                                 <tr>
+                                    <th><input type="checkbox" id="select-all-checkbox" class="row-checkbox"></th>
                                     <th>Description</th>
                                     <th>Category</th>
                                     <th>Cost ($)</th>
                                     <th>Placed in Service</th>
                                     <th>Custom Life (yrs)</th>
                                     <th>Convention (override)</th>
-                                    <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
