@@ -1,0 +1,94 @@
+/* CSS Custom Properties for Theming */
+:root {
+  /* Light theme colors */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fa;
+  --bg-tertiary: #e9ecef;
+  --text-primary: #212529;
+  --text-secondary: #6c757d;
+  --text-muted: #868e96;
+  --border-color: #dee2e6;
+  --border-light: #e9ecef;
+  --accent-primary: #0d6efd;
+  --accent-secondary: #6610f2;
+  --success: #198754;
+  --warning: #fd7e14;
+  --danger: #dc3545;
+  --info: #0dcaf0;
+  
+  /* Interactive elements */
+  --hover-bg: #f8f9fa;
+  --active-bg: #e9ecef;
+  --input-bg: #ffffff;
+  --input-border: #ced4da;
+  --input-focus: #86b7fe;
+  
+  /* Shadows */
+  --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.175);
+  
+  /* Chart colors */
+  --chart-primary: #0d6efd;
+  --chart-secondary: #6610f2;
+  --chart-success: #198754;
+  --chart-warning: #fd7e14;
+  --chart-danger: #dc3545;
+}
+
+/* Dark theme */
+[data-theme="dark"] {
+  --bg-primary: #212529;
+  --bg-secondary: #343a40;
+  --bg-tertiary: #495057;
+  --text-primary: #ffffff;
+  --text-secondary: #adb5bd;
+  --text-muted: #6c757d;
+  --border-color: #495057;
+  --border-light: #343a40;
+  --accent-primary: #0d6efd;
+  --accent-secondary: #6610f2;
+  --success: #198754;
+  --warning: #fd7e14;
+  --danger: #dc3545;
+  --info: #0dcaf0;
+  
+  /* Interactive elements */
+  --hover-bg: #343a40;
+  --active-bg: #495057;
+  --input-bg: #343a40;
+  --input-border: #495057;
+  --input-focus: #86b7fe;
+  
+  /* Shadows */
+  --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.3);
+  --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+}
+
+/* Theme transition */
+* {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Auto-detect system preference */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg-primary: #212529;
+    --bg-secondary: #343a40;
+    --bg-tertiary: #495057;
+    --text-primary: #ffffff;
+    --text-secondary: #adb5bd;
+    --text-muted: #6c757d;
+    --border-color: #495057;
+    --border-light: #343a40;
+    --hover-bg: #343a40;
+    --active-bg: #495057;
+    --input-bg: #343a40;
+    --input-border: #495057;
+    --input-focus: #86b7fe;
+    --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.3);
+    --shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+  }
+}

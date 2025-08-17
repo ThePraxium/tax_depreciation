@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏠 Rental Property Depreciation Toolkit</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>🏠 Rental Property Depreciation Toolkit</h1>
+            <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+                <span class="theme-icon">🌙</span>
+            </button>
+        </header>
+
+        <main class="app-main">
+            <div class="tabs">
+                <button class="tab-button active" data-tab="overview">Overview & Depreciable Basis</button>
+                <button class="tab-button" data-tab="class-lives">Class Lives & Examples</button>
+                <button class="tab-button" data-tab="scheduler">Depreciation Scheduler</button>
+            </div>
+
+            <!-- Tab 1: Overview & Depreciable Basis -->
+            <div id="overview" class="tab-content active">
+                <section class="info-section">
+                    <h2>What is Depreciation?</h2>
+                    <div class="info-text">
+                        <p><strong>Depreciation</strong> is how you recover the cost of income‑producing property over its useful life.
+                        For <strong>residential rental</strong> buildings, you generally use <strong>MACRS straight‑line over 27.5 years</strong> with a <strong>mid‑month convention</strong>.
+                        You deduct a portion each year instead of expensing everything at once.</p>
+                        
+                        <p><strong>Initial depreciable basis (building):</strong></p>
+                        <ul>
+                            <li>Start with <strong>purchase price</strong>.</li>
+                            <li>Subtract <strong>land value</strong> (land isn't depreciable).</li>
+                            <li><strong>Add</strong> capitalizable <strong>closing costs</strong> (e.g., recording/title fees allocable to acquisition).</li>
+                            <li><strong>Add</strong> initial <strong>capital improvements</strong> placed in service (e.g., new HVAC at closing).</li>
+                        </ul>
+                        
+                        <p>That total is your <strong>depreciable basis</strong> for the building/structure (27.5‑year property).</p>
+                    </div>
+                </section>
+
+                <section class="calculator-section">
+                    <h3>🧮 Depreciable Basis Calculator (Building)</h3>
+                    <div class="calculator-grid">
+                        <div class="input-group">
+                            <label for="purchase-price">Purchase Price ($)</label>
+                            <input type="number" id="purchase-price" min="0" step="1000" value="400000">
+                        </div>
+                        <div class="input-group">
+                            <label for="land-value">Land Value ($)</label>
+                            <input type="number" id="land-value" min="0" step="1000" value="100000">
+                        </div>
+                        <div class="input-group">
+                            <label for="land-percent">OR Land Percent (%) — optional; overrides $ if provided</label>
+                            <input type="number" id="land-percent" min="0" max="100" step="0.1" placeholder="Optional">
+                        </div>
+                        <div class="input-group">
+                            <label for="closing-costs">Capitalizable Closing Costs ($)</label>
+                            <input type="number" id="closing-costs" min="0" step="500" value="6000">
+                        </div>
+                        <div class="input-group">
+                            <label for="initial-improvements">Initial Capital Improvements at/near Purchase ($)</label>
+                            <input type="number" id="initial-improvements" min="0" step="500" value="0">
+                        </div>
+                        <div class="input-group">
+                            <label for="pis-date">Placed‑in‑Service Date (Building)</label>
+                            <input type="date" id="pis-date">
+                        </div>
+                    </div>
+
+                    <div class="results-section">
+                        <h4>Results</h4>
+                        <div class="results-table">
+                            <div class="result-row">
+                                <span class="result-label">Land value:</span>
+                                <span class="result-value" id="result-land-value">$100,000.00</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-label">Building portion:</span>
+                                <span class="result-value" id="result-building-portion">$300,000.00</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-label">Allocable closing costs:</span>
+                                <span class="result-value" id="result-closing-costs">$6,000.00</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="result-label">Initial capital improvements:</span>
+                                <span class="result-value" id="result-improvements">$0.00</span>
+                            </div>
+                            <div class="result-row total">
+                                <span class="result-label">Depreciable basis:</span>
+                                <span class="result-value" id="result-depreciable-basis">$306,000.00</span>
+                            </div>
+                        </div>
+
+                        <div class="metrics">
+                            <div class="metric">
+                                <div class="metric-label">Full-Year Straight-Line Amount (27.5 yrs)</div>
+                                <div class="metric-value" id="metric-annual">$11,127.27</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Estimated First-Year (mid-month)</div>
+                                <div class="metric-value" id="metric-first-year">$4,652.73</div>
+                                <div class="metric-caption" id="metric-caption">Mid-month first-year fraction for Aug 2024: 0.4183</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tab 2: Class Lives & Examples -->
+            <div id="class-lives" class="tab-content">
+                <section class="info-section">
+                    <h2>Common Depreciation Categories (MACRS)</h2>
+                    <div class="info-text">
+                        <p>Typical <strong>class lives</strong> and <strong>conventions</strong> for residential rentals:</p>
+                        <ul>
+                            <li><strong>Residential Building / Structure:</strong> 27.5 years, <strong>mid‑month</strong>.</li>
+                            <li><strong>Roof (structural):</strong> 27.5 years, <strong>mid‑month</strong>.</li>
+                            <li><strong>Land Improvements</strong> <em>(fence, driveway, retaining wall, certain landscaping)</em>: <strong>15 years</strong>, usually <strong>half‑year</strong>.</li>
+                            <li><strong>Appliances / Equipment</strong> <em>(stove, fridge, washer/dryer, window A/C, many fixtures)</em>: <strong>5 years</strong>, <strong>half‑year</strong>.</li>
+                            <li><strong>Flooring / Carpet:</strong> commonly <strong>5 years</strong>, <strong>half‑year</strong> (facts matter; some flooring may be structural).</li>
+                            <li><strong>Driveway sealing/repaving:</strong> often <strong>15 years</strong> (land improvement). Minor patching may be a <strong>repair</strong> (currently deductible).</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="catalog-section">
+                    <div class="table-container">
+                        <table id="category-catalog" class="catalog-table">
+                            <thead>
+                                <tr>
+                                    <th>Category</th>
+                                    <th>Class Life (yrs)</th>
+                                    <th>Convention</th>
+                                    <th>Notes</th>
+                                    <th>Examples</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Tab 3: Depreciation Scheduler -->
+            <div id="scheduler" class="tab-content">
+                <section class="info-section">
+                    <h2>Multi-Asset Depreciation Calculator & Schedule</h2>
+                    <div class="info-text">
+                        <p>Enter one or more assets placed in service. We'll compute the <strong>per‑year depreciation</strong> and a <strong>total bar chart</strong>.</p>
+                        
+                        <p><strong>Assumptions by default:</strong></p>
+                        <ul>
+                            <li>Straight‑line (SL).</li>
+                            <li>27.5‑year assets use <strong>mid‑month</strong>.</li>
+                            <li>5‑year and 15‑year assets use <strong>half‑year</strong>.</li>
+                            <li>Optional <strong>mid‑quarter</strong> toggle for personal property (approximation).</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="controls-section">
+                    <div class="control-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="mid-quarter-toggle">
+                            <span class="checkmark"></span>
+                            Apply mid‑quarter convention for 5/15‑year property (approx.)
+                        </label>
+                    </div>
+                </section>
+
+                <section class="assets-section">
+                    <h3>Asset Input</h3>
+                    <p class="caption">Enter at least one complete asset with: <strong>Description</strong>, <strong>Category</strong>, <strong>Cost ($) > 0</strong>, and <strong>Placed in Service</strong> date.</p>
+                    
+                    <div class="assets-controls">
+                        <button id="add-asset" class="btn btn-primary">Add Asset</button>
+                        <button id="clear-assets" class="btn btn-secondary">Clear All</button>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="assets-table" class="assets-table">
+                            <thead>
+                                <tr>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Cost ($)</th>
+                                    <th>Placed in Service</th>
+                                    <th>Custom Life (yrs)</th>
+                                    <th>Convention (override)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="validation-warnings" class="warnings-section" style="display: none;">
+                        <!-- Validation messages -->
+                    </div>
+                </section>
+
+                <section class="results-section">
+                    <div class="expandable-section">
+                        <button class="expand-toggle" data-target="yearly-results">
+                            📅 Depreciation by Year
+                            <span class="expand-icon">▼</span>
+                        </button>
+                        <div id="yearly-results" class="expandable-content">
+                            <div class="table-container">
+                                <table id="yearly-table" class="results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th>Deduction</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="depreciation-chart"></canvas>
+                    </div>
+
+                    <div class="expandable-section">
+                        <button class="expand-toggle" data-target="asset-detail">
+                            🔎 Per‑Asset Detail
+                            <span class="expand-icon">▼</span>
+                        </button>
+                        <div id="asset-detail" class="expandable-content">
+                            <div class="table-container">
+                                <table id="detail-table" class="results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th>Asset</th>
+                                            <th>Deduction</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <!-- Populated by JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <footer class="app-footer">
+            <div class="disclaimers">
+                <h3>Disclaimers & Tips</h3>
+                <ul>
+                    <li>This tool is for educational purposes only and simplifies MACRS computations.</li>
+                    <li>Uses <strong>straight‑line</strong>; applies <strong>mid‑month</strong> for 27.5‑year real property and <strong>half‑year</strong> (or optional <strong>mid‑quarter</strong>) for 5‑/15‑year property.</li>
+                    <li>This simplifies MACRS (no automatic mid‑quarter testing or bonus). For exact compliance, consult your tax pro.</li>
+                    <li><strong>Repairs vs. Improvements</strong>: If a cost is a repair (not an improvement), you may expense it instead of depreciating.</li>
+                    <li>Always retain documentation and consult your tax advisor for edge cases (partial dispositions, improvements vs. repairs, Safe Harbors, etc.).</li>
+                    <li>The calculations and tax information provided are not professional tax advice and should not be considered as such.</li>
+                    <li>For official tax advice, please consult a qualified tax professional, certified public accountant (CPA), or the appropriate tax authorities.</li>
+                    <li>The accuracy of calculations cannot be guaranteed, and users are responsible for verifying all tax-related information with official sources.</li>
+                </ul>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/calculations.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
