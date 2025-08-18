@@ -122,6 +122,12 @@ class AssetsTableManager extends TableManager {
             updateScheduleBtn.addEventListener('click', () => this.updateSchedule());
         }
 
+        // Add example asset button
+        const addExampleBtn = document.getElementById('add-example');
+        if (addExampleBtn) {
+            addExampleBtn.addEventListener('click', () => this.addExampleAsset());
+        }
+
         // Select all checkbox in header
         const selectAllCheckbox = document.getElementById('select-all-checkbox');
         if (selectAllCheckbox) {
@@ -188,6 +194,14 @@ class AssetsTableManager extends TableManager {
         
         // Auto-expand results sections to show updated calculations
         expandableManager.expandSection('yearly-results');
+        expandableManager.expandSection('asset-detail');
+        
+        // Force immediate calculation update
+        setTimeout(() => {
+            if (window.app && window.app.updateTab3Calculations) {
+                window.app.updateTab3Calculations();
+            }
+        }, 100);
         
         NotificationManager.show('Asset added successfully', 'success');
     }
@@ -237,6 +251,14 @@ class AssetsTableManager extends TableManager {
         this.selectedRows.clear();
         this.render();
         this.onChange(this.data);
+        
+        // Force immediate calculation update after deletion
+        setTimeout(() => {
+            if (window.app && window.app.updateTab3Calculations) {
+                window.app.updateTab3Calculations();
+            }
+        }, 100);
+        
         NotificationManager.show(`${count} asset(s) deleted`, 'success');
     }
 
@@ -248,6 +270,53 @@ class AssetsTableManager extends TableManager {
         expandableManager.expandSection('yearly-results');
         
         NotificationManager.show('Schedule updated', 'success');
+    }
+
+    addExampleAsset() {
+        const exampleAssets = [
+            {
+                description: 'Kitchen Appliances (Refrigerator & Stove)',
+                category: 'Appliances & Equipment',
+                cost: 3500,
+                placedInService: formatDateForInput(new Date()),
+                customLife: '',
+                conventionOverride: ''
+            },
+            {
+                description: 'Driveway Resurfacing',
+                category: 'Land Improvements',
+                cost: 8500,
+                placedInService: formatDateForInput(new Date()),
+                customLife: '',
+                conventionOverride: ''
+            },
+            {
+                description: 'Living Room Furniture Set',
+                category: 'Furniture & Fixtures',
+                cost: 2800,
+                placedInService: formatDateForInput(new Date()),
+                customLife: '',
+                conventionOverride: ''
+            }
+        ];
+
+        // Add random example asset
+        const randomAsset = exampleAssets[Math.floor(Math.random() * exampleAssets.length)];
+        
+        this.addRow(randomAsset);
+        
+        // Auto-expand results sections to show updated calculations
+        expandableManager.expandSection('yearly-results');
+        expandableManager.expandSection('asset-detail');
+        
+        // Force immediate calculation update
+        setTimeout(() => {
+            if (window.app && window.app.updateTab3Calculations) {
+                window.app.updateTab3Calculations();
+            }
+        }, 100);
+        
+        NotificationManager.show(`Added example: ${randomAsset.description}`, 'success');
     }
 
     updateSelectionControls() {
@@ -443,6 +512,9 @@ class DepreciationManager {
     }
 
     updateResults(assets, useMidQuarter = false) {
+        // Show loading state
+        this.showLoadingState();
+        
         const results = calculateTotalDepreciation(assets, useMidQuarter);
         
         console.log('Updating results with assets:', assets.length, 'Total schedules:', results.yearlyTotals.length);
@@ -459,7 +531,75 @@ class DepreciationManager {
         // Show validation warnings
         this.updateValidationWarnings(assets);
         
+        // Update summary metrics
+        this.updateSummaryMetrics(assets, results);
+        
+        // Hide loading state
+        this.hideLoadingState();
+        
         return results;
+    }
+
+    showLoadingState() {
+        const chartContainer = document.querySelector('.chart-container');
+        if (chartContainer) {
+            chartContainer.style.opacity = '0.5';
+        }
+        
+        const yearlyTable = document.querySelector('#yearly-table tbody');
+        const detailTable = document.querySelector('#detail-table tbody');
+        
+        if (yearlyTable) {
+            yearlyTable.innerHTML = '<tr><td colspan="2" style="text-align: center; padding: 20px;">🔄 Calculating...</td></tr>';
+        }
+        
+        if (detailTable) {
+            detailTable.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 20px;">🔄 Calculating...</td></tr>';
+        }
+    }
+
+    hideLoadingState() {
+        const chartContainer = document.querySelector('.chart-container');
+        if (chartContainer) {
+            chartContainer.style.opacity = '1';
+        }
+    }
+
+    updateSummaryMetrics(assets, results) {
+        const summaryContainer = document.getElementById('results-summary');
+        const validAssets = assets.filter(asset => this.isValidAsset(asset));
+        
+        if (validAssets.length === 0) {
+            if (summaryContainer) {
+                summaryContainer.style.display = 'none';
+            }
+            return;
+        }
+
+        // Show summary container
+        if (summaryContainer) {
+            summaryContainer.style.display = 'block';
+        }
+
+        // Calculate metrics
+        const totalCost = validAssets.reduce((sum, asset) => sum + (parseFloat(asset.cost) || 0), 0);
+        const firstYearDeduction = results.yearlyTotals.length > 0 ? results.yearlyTotals[0].deduction : 0;
+        const totalDeductions = results.yearlyTotals.reduce((sum, year) => sum + year.deduction, 0);
+        const avgAnnual = results.yearlyTotals.length > 0 ? totalDeductions / results.yearlyTotals.length : 0;
+
+        // Update metric displays
+        this.updateElement('summary-asset-count', validAssets.length.toString());
+        this.updateElement('summary-total-cost', formatCurrency(totalCost));
+        this.updateElement('summary-first-year', formatCurrency(firstYearDeduction));
+        this.updateElement('summary-annual-avg', formatCurrency(avgAnnual));
+    }
+
+    isValidAsset(asset) {
+        return asset.description && 
+               asset.category && 
+               asset.cost && 
+               parseFloat(asset.cost) > 0 && 
+               asset.placedInService;
     }
 
     updateYearlyTable(yearlyData) {
@@ -552,6 +692,9 @@ class TaxDepreciationApp {
 
         // Initial calculations
         this.updateCalculations();
+        
+        // Set up real-time updates for asset changes
+        this.setupRealTimeUpdates();
     }
 
     setupEventListeners() {
@@ -714,7 +857,31 @@ class TaxDepreciationApp {
         const assets = this.appState.get('tab3.assets') || [];
         const useMidQuarter = this.appState.get('preferences.useMidQuarter') || false;
         
+        console.log('Updating Tab 3 calculations with', assets.length, 'assets');
         this.depreciationManager.updateResults(assets, useMidQuarter);
+    }
+
+    setupRealTimeUpdates() {
+        // Make app instance available globally for the assets table
+        window.app = this;
+        
+        // Set up observer for asset table changes to trigger immediate updates
+        const assetsObserver = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'childList' && mutation.target.id === 'assets-table') {
+                    console.log('Asset table DOM changed, triggering update');
+                    setTimeout(() => this.updateTab3Calculations(), 50);
+                }
+            });
+        });
+
+        const assetsTable = document.getElementById('assets-table');
+        if (assetsTable) {
+            assetsObserver.observe(assetsTable, {
+                childList: true,
+                subtree: true
+            });
+        }
     }
 
     updateMainBuildingSync() {

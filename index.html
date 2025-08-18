@@ -226,6 +226,7 @@
 
                     <!-- Asset Management Controls -->
                     <div class="assets-controls">
+                        <button id="add-example" class="btn btn-success">➕ Add Example Asset</button>
                         <button id="update-schedule" class="btn btn-primary">Update Schedule</button>
                         <button id="delete-selected" class="btn btn-danger" disabled>Delete Selected</button>
                         <button id="select-all" class="btn btn-secondary">Select All</button>
@@ -259,6 +260,28 @@
                 </section>
 
                 <section class="results-section">
+                    <div id="results-summary" class="results-summary" style="display: none;">
+                        <h3>📊 Depreciation Summary</h3>
+                        <div class="summary-metrics">
+                            <div class="metric-card">
+                                <div class="metric-label">Total Assets</div>
+                                <div class="metric-value" id="summary-asset-count">0</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-label">Total Cost</div>
+                                <div class="metric-value" id="summary-total-cost">$0</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-label">First Year Deduction</div>
+                                <div class="metric-value" id="summary-first-year">$0</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-label">Annual Average</div>
+                                <div class="metric-value" id="summary-annual-avg">$0</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="expandable-section">
                         <button class="expand-toggle" data-target="yearly-results">
                             📅 Depreciation by Year
