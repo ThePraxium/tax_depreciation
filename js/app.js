@@ -67,8 +67,16 @@ class AssetsTableManager extends TableManager {
     constructor() {
         super('assets-table', {
             onChange: (data) => {
+                console.log('Assets data changed, updating state and triggering recalculation');
                 appState.set('tab3.assets', data);
                 this.updateSelectionControls();
+                
+                // Force immediate recalculation
+                setTimeout(() => {
+                    if (window.app && window.app.depreciationManager) {
+                        window.app.updateTab3Calculations();
+                    }
+                }, 100);
             }
         });
         
@@ -177,6 +185,10 @@ class AssetsTableManager extends TableManager {
 
         this.addRow(newAsset);
         this.clearForm();
+        
+        // Auto-expand results sections to show updated calculations
+        expandableManager.expandSection('yearly-results');
+        
         NotificationManager.show('Asset added successfully', 'success');
     }
 
@@ -231,6 +243,10 @@ class AssetsTableManager extends TableManager {
     updateSchedule() {
         // Trigger manual recalculation
         this.onChange(this.data);
+        
+        // Auto-expand results sections to show updated calculations
+        expandableManager.expandSection('yearly-results');
+        
         NotificationManager.show('Schedule updated', 'success');
     }
 
@@ -429,6 +445,8 @@ class DepreciationManager {
     updateResults(assets, useMidQuarter = false) {
         const results = calculateTotalDepreciation(assets, useMidQuarter);
         
+        console.log('Updating results with assets:', assets.length, 'Total schedules:', results.yearlyTotals.length);
+        
         // Update yearly totals table
         this.updateYearlyTable(results.yearlyTotals);
         
@@ -440,6 +458,8 @@ class DepreciationManager {
         
         // Show validation warnings
         this.updateValidationWarnings(assets);
+        
+        return results;
     }
 
     updateYearlyTable(yearlyData) {
